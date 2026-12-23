@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "riskytweaks",
+  "version": "${version}",
+  "name": "Risky Tweaks",
+  "description": "An add-on for PvP Tweaks with features that some servers may not allow.",
+  "authors": [ "viper-trick" ],
+  "contact": {
+    "sources": "https://github.com/viper-trick/risky-tweaks",
+    "issues": "https://github.com/viper-trick/risky-tweaks/issues"
+  },
+  "license": "GPL-3.0-only",
+  "environment": "client",
+  "entrypoints": {
+    "pvptweaks": [ "com.riskytweaks.RiskyTweaks" ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "pvptweaks": ">=1.9.8-"
+  }
+}
