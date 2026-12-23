@@ -1,33 +1,29 @@
 # Risky Tweaks
 
-An add-on for [PvP Tweaks](https://github.com/viper-trick/pvp-tweaks) with features that were left out of the main mod because some servers may not allow them.
+An addon for [PvP Tweaks](https://github.com/viper-trick/pvp-tweaks), for features that some servers may not allow.
 
-> **Check the rules of a server before you use this there.** You could be kicked or banned. PvP Tweaks itself does not include any of these features.
+> ⚠️ **Check the server's rules first.** Using these features where they are not allowed can get you banned.
 
-**Status:** early development. The add-on loads and has its settings page, but has no features yet.
+**This project has just started.** It has a settings page, but no features yet.
 
-## Using it
+## Install
 
-Install it together with PvP Tweaks 1.9.8 or newer (Minecraft 1.21.4 to 26.4, Fabric), then open the PvP Tweaks menu and go to **Addons**.
+1. Install PvP Tweaks 1.9.8 or newer (**not released yet**).
+2. Put Risky Tweaks in the same `mods` folder.
+3. In the game, open the PvP Tweaks menu, go to **Addons → Risky Tweaks**, and turn on **Enable Risky Tweaks**.
 
-Everything is off until you turn on **Enable Risky Tweaks**.
+Everything is off until you turn it on.
 
-## Building
+## Build
 
-Needs JDK 25.
-
-```sh
-./gradlew build
-```
-
-This downloads PvP Tweaks from Modrinth. To use a local build of it instead:
+You need JDK 25 and a PvP Tweaks jar for Minecraft 26.3:
 
 ```sh
 ./gradlew build -Ppvptweaks_jar=/path/to/pvp-tweaks-1.9.8-mc26.3.jar
 ```
 
-The jar ends up in `build/libs/`. How add-ons work is explained in the [PvP Tweaks add-on guide](https://github.com/viper-trick/pvp-tweaks/blob/master/docs/ADDONS.md).
+The jar ends up in `build/libs/`.
 
 ## License
 
-[GPL v3](LICENSE.md)
+[GPL v3](LICENSE.md) © 2026 viper-trick
