@@ -67,5 +67,6 @@ public class RiskyTweaks implements PvpTweaksAddon {
         TargetHud.clear();
         ShieldTimer.clear();
         ArmorAlert.clear();
+        Trajectory.clear();
     }
 }

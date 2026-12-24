@@ -4,6 +4,8 @@ import com.pvptweaks.api.AddonContext;
 import com.pvptweaks.api.Setting;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -66,6 +68,9 @@ public final class Trajectory {
         }
     }
 
+    /** Who threw each pearl, or just "Pearl" when you could not see them throw it. */
+    private static final Map<ThrownEnderpearl, String> THROWERS = new WeakHashMap<>();
+
     private Trajectory() {}
 
     static void register(AddonContext addon) {
@@ -92,14 +97,24 @@ public final class Trajectory {
             for (Entity entity : client.level.entitiesForRendering()) {
                 if (!(entity instanceof ThrownEnderpearl pearl) || pearl.getOwner() == client.player) continue;
                 Path path = simulate(client.level, pearl, pearl.position(), pearl.getDeltaMovement(), Kind.PEARL);
+                String who = THROWERS.computeIfAbsent(pearl, Trajectory::thrower);
                 draw(client, path.points, path, pearlColor.get());
                 if (path.landed()) {
-                    String who = pearl.getOwner() == null ? "Pearl" : pearl.getOwner().getScoreboardName();
                     String text = String.format(java.util.Locale.ROOT, "%s %.1fs", who, (path.points.size() - 1) / 20f);
                     Gizmos.billboardText(text, path.end().add(0, 0.8, 0), TextGizmo.Style.whiteAndCentered().withScale(0.8f));
                 }
             }
         }
+    }
+
+    /** Pearls of the next server could have the same ids. */
+    static void clear() {
+        THROWERS.clear();
+    }
+
+    private static String thrower(ThrownEnderpearl pearl) {
+        Entity owner = pearl.getOwner();
+        return owner != null && Sight.sees(owner) ? owner.getScoreboardName() : "Pearl";
     }
 
     private static void draw(Minecraft client, List<Vec3> line, Path path, int color) {

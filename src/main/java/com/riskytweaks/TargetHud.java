@@ -12,10 +12,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Shows the player you hit last. Everything here is what the server already sends about them. */
+/** Shows the player you hit last, while you can see them. */
 public final class TargetHud {
     private static final int WIDTH = 124;
     private static final int HEIGHT = 48;
+    /** So the HUD does not flicker when an opponent passes behind something. */
+    private static final int UNSEEN_TICKS = 10;
     private static final EquipmentSlot[] SLOTS = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
         EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND
@@ -24,6 +26,7 @@ public final class TargetHud {
     private static SliderSetting seconds;
     private static Player target;
     private static int ticksLeft;
+    private static int unseenTicks;
 
     private TargetHud() {}
 
@@ -32,9 +35,9 @@ public final class TargetHud {
             .size(WIDTH, HEIGHT)
             .defaultPosition(HudAnchor.CENTER, 100, 40)
             .defaultEnabled(false)
-            .tooltip("Health, armor, held items and used totems of the player you hit last. "
+            .tooltip("Health, armor, held items and used totems of the player you hit last, while you can see them. "
                 + "Servers that hide health will show a wrong number here.")
-            .visibleWhen(() -> RiskyTweaks.canUse(Feature.TARGET_HUD) && target != null && !hiddenFromUs(target));
+            .visibleWhen(() -> RiskyTweaks.canUse(Feature.TARGET_HUD) && visibleTarget() != null);
         seconds = addon.slider("target_hud_seconds", "Keep Target For", 2, 30, 8)
             .format(v -> v + " s")
             .tooltip("How long the target stays on screen after your last hit.");
@@ -44,11 +47,16 @@ public final class TargetHud {
         if (!(entity instanceof Player player)) return;
         target = player;
         ticksLeft = seconds.getInt() * 20;
+        unseenTicks = 0;
     }
 
     static void tick() {
         if (target == null) return;
-        if (--ticksLeft <= 0 || target.isRemoved() || target.level() != Minecraft.getInstance().level) target = null;
+        if (--ticksLeft <= 0 || target.isRemoved() || target.level() != Minecraft.getInstance().level) {
+            target = null;
+            return;
+        }
+        unseenTicks = Sight.sees(target) ? 0 : unseenTicks + 1;
     }
 
     /** The player you hit last, or null when that was too long ago. */
@@ -60,14 +68,15 @@ public final class TargetHud {
         target = null;
     }
 
-    /** An invisible opponent stays hidden here too. */
-    static boolean hiddenFromUs(Player player) {
+    /** The same, but null while that player is invisible or behind blocks. */
+    static Player visibleTarget() {
         Player self = Minecraft.getInstance().player;
-        return self == null || player.isInvisibleTo(self);
+        if (target == null || self == null || target.isInvisibleTo(self) || unseenTicks >= UNSEEN_TICKS) return null;
+        return target;
     }
 
     private static void render(HudCanvas canvas, boolean preview) {
-        Player player = target;
+        Player player = visibleTarget();
         if (player == null && !preview) return;
 
         String name = player == null ? "Opponent" : player.getScoreboardName();

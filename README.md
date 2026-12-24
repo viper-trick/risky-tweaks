@@ -6,7 +6,7 @@ An addon for [PvP Tweaks](https://github.com/viper-trick/pvp-tweaks), for featur
 
 ## Features
 
-Everything is off until you turn it on.
+Everything is off until you turn it on. Target HUD, Armor Alert, Gapple Alert and Shield Timer only notice opponents you can see: not when they are invisible or behind blocks. Pearl Tracker names the thrower only if you saw them.
 
 | Feature | What it does |
 |---|---|

@@ -62,7 +62,7 @@ public final class ShieldTimer {
                 owner = player;
             }
         }
-        if (owner == null || owner == client.player) return; // your own cooldown is on the hotbar
+        if (owner == null || owner == client.player || !Sight.sees(owner)) return; // your own cooldown is on the hotbar
         DISABLED.remove(owner.getUUID());
         DISABLED.put(owner.getUUID(), new Entry(owner.getScoreboardName()));
     }

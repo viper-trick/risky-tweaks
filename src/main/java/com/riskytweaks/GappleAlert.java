@@ -12,7 +12,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Shows opponents who are eating a golden apple, and how far they are. */
+/** Shows opponents in sight who are eating a golden apple, and how far they are. */
 public final class GappleAlert {
     private static final int LINES = 3;
     private static final int WIDTH = 110;
@@ -30,7 +30,7 @@ public final class GappleAlert {
             .size(() -> WIDTH, () -> LINE * Math.max(1, eaters.size()))
             .defaultPosition(HudAnchor.CENTER, -120, -20)
             .defaultEnabled(false)
-            .tooltip("When an opponent near you eats a golden apple, and how soon they finish it")
+            .tooltip("When an opponent you can see eats a golden apple, and how soon they finish it")
             .visibleWhen(() -> RiskyTweaks.canUse(Feature.GAPPLE_ALERT) && !eaters.isEmpty());
         distance = addon.slider("gapple_alert_distance", "Alert Within", 4, 64, 24).format(v -> v + " blocks");
     }
@@ -46,10 +46,10 @@ public final class GappleAlert {
         List<Eater> now = new ArrayList<>();
         for (AbstractClientPlayer player : client.level.players()) {
             if (player == self || !player.isUsingItem() || now.size() == LINES) continue;
-            if (player.isInvisibleTo(self) || player.distanceToSqr(self) > max) continue;
+            if (player.distanceToSqr(self) > max) continue;
             ItemStack stack = player.getUseItem();
             boolean enchanted = stack.is(Items.ENCHANTED_GOLDEN_APPLE);
-            if (!enchanted && !stack.is(Items.GOLDEN_APPLE)) continue;
+            if (!enchanted && !stack.is(Items.GOLDEN_APPLE) || !Sight.sees(player)) continue;
             float progress = Math.clamp(player.getTicksUsingItem() / (float) Math.max(1, stack.getUseDuration(player)), 0f, 1f);
             now.add(new Eater(player.getScoreboardName(), enchanted ? "minecraft:enchanted_golden_apple" : "minecraft:golden_apple", progress));
         }

@@ -11,7 +11,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Tells when armor of the player you hit last is about to break, or just broke. */
+/** Tells when armor of the player you hit last is about to break, or just broke, while you can see them. */
 public final class ArmorAlert {
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] NAMES = {"Helmet", "Chestplate", "Leggings", "Boots"};
@@ -37,7 +37,7 @@ public final class ArmorAlert {
 
     static void onEntityEvent(Entity entity, byte event) {
         int slot = event - HEAD_BREAK;
-        if (slot < 0 || slot >= SLOTS.length || entity != TargetHud.target()) return;
+        if (slot < 0 || slot >= SLOTS.length || entity != TargetHud.visibleTarget()) return;
         if (brokeOwner != entity) clear();
         brokeOwner = (Player) entity;
         broke[slot] = BROKE_TICKS;
@@ -46,14 +46,16 @@ public final class ArmorAlert {
     static void tick() {
         Player target = TargetHud.target();
         if (target == null || target != brokeOwner) clear();
-        if (target == null || TargetHud.hiddenFromUs(target)) {
+        for (int i = 0; i < broke.length; i++) {
+            if (broke[i] > 0) broke[i]--;
+        }
+        if (TargetHud.visibleTarget() == null) {
             lines = List.of();
             return;
         }
         List<String> now = new ArrayList<>();
         for (int i = 0; i < SLOTS.length; i++) {
             ItemStack stack = target.getItemBySlot(SLOTS[i]);
-            if (broke[i] > 0) broke[i]--;
             if (stack.isEmpty()) {
                 if (broke[i] > 0) now.add("\u00a7c" + NAMES[i] + " broke!");
             } else if (stack.isDamageableItem()) {
