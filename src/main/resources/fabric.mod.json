@@ -9,7 +9,7 @@
     "sources": "https://github.com/viper-trick/risky-tweaks",
     "issues": "https://github.com/viper-trick/risky-tweaks/issues"
   },
-  "license": "GPL-3.0-only",
+  "license": "MIT",
   "environment": "client",
   "entrypoints": {
     "pvptweaks": [ "com.riskytweaks.RiskyTweaks" ]

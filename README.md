@@ -66,4 +66,4 @@ The jar ends up in `build/libs/`.
 
 ## License
 
-[GPL v3](LICENSE.md) © 2026 viper-trick
+[MIT](LICENSE.md) © 2026 viper-trick
