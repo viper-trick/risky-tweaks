@@ -9,11 +9,12 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.item.BowItem;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -33,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Trajectory {
     private static final int MAX_TICKS = 300;
+    private static final int RING_PARTS = 28;
 
     private static Setting<Boolean> own;
     private static Setting<Integer> ownColor;
@@ -52,7 +55,12 @@ public final class Trajectory {
         }
     }
 
-    record Path(List<Vec3> points, boolean landed) {
+    /** {@code normal} points away from what the projectile hits; null when it hits nothing in time. */
+    record Path(List<Vec3> points, Vec3 normal) {
+        boolean landed() {
+            return normal != null;
+        }
+
         Vec3 end() {
             return points.get(points.size() - 1);
         }
@@ -78,15 +86,14 @@ public final class Trajectory {
         if (client.player == null || client.level == null || client.gui.hud.isHidden()) return;
         if (own.get() && RiskyTweaks.canUse(Feature.TRAJECTORY)) {
             Path path = ownPath(client.player, client.level, partialTick);
-            // the first point is at your eyes, where a line would only cover the screen
-            if (path != null) draw(path, 1, ownColor.get());
+            if (path != null) draw(client, fromHand(client, path, partialTick), path, ownColor.get());
         }
         if (pearls.get() && RiskyTweaks.canUse(Feature.PEARL_TRACKER)) {
             for (Entity entity : client.level.entitiesForRendering()) {
                 if (!(entity instanceof ThrownEnderpearl pearl) || pearl.getOwner() == client.player) continue;
                 Path path = simulate(client.level, pearl, pearl.position(), pearl.getDeltaMovement(), Kind.PEARL);
-                draw(path, 0, pearlColor.get());
-                if (path.landed) {
+                draw(client, path.points, path, pearlColor.get());
+                if (path.landed()) {
                     String who = pearl.getOwner() == null ? "Pearl" : pearl.getOwner().getScoreboardName();
                     String text = String.format(java.util.Locale.ROOT, "%s %.1fs", who, (path.points.size() - 1) / 20f);
                     Gizmos.billboardText(text, path.end().add(0, 0.8, 0), TextGizmo.Style.whiteAndCentered().withScale(0.8f));
@@ -95,18 +102,89 @@ public final class Trajectory {
         }
     }
 
-    private static void draw(Path path, int from, int color) {
-        for (int i = from + 1; i < path.points.size(); i++) {
-            Gizmos.line(path.points.get(i - 1), path.points.get(i), color, 2);
+    private static void draw(Minecraft client, List<Vec3> line, Path path, int color) {
+        Vec3 mark = path.landed() ? onSurface(client, path.end(), path.normal) : path.end();
+        for (int i = 1; i < line.size(); i++) {
+            Gizmos.line(line.get(i - 1), i == line.size() - 1 ? mark : line.get(i), color, 3);
         }
-        if (path.landed) Gizmos.circle(path.end().add(0, 0.02, 0), 0.4f, GizmoStyle.stroke(color, 3));
+        if (path.landed()) drawRing(client, mark, path.normal, color);
+    }
+
+    /**
+     * The real path starts at your eyes, so you would see the line only from its end. This one
+     * starts at the hand that throws and joins the real path on the way.
+     */
+    private static List<Vec3> fromHand(Minecraft client, Path path, float partialTick) {
+        LocalPlayer self = client.player;
+        float pitch = self.getViewXRot(partialTick);
+        float yaw = self.getViewYRot(partialTick);
+        boolean right = (throwingHand(self) == InteractionHand.MAIN_HAND) == (self.getMainArm() == HumanoidArm.RIGHT);
+        Vec3 hand = Vec3.directionFromRotation(0, yaw + (right ? 90 : -90)).scale(0.4)
+            .add(Vec3.directionFromRotation(pitch + 90, yaw).scale(0.3));
+
+        List<Vec3> line = new ArrayList<>(path.points);
+        int last = line.size() - 1;
+        for (int i = 1; i < last; i++) {
+            Vec3 real = line.get(i);
+            // stops at blocks, so the line does not dip into the ground
+            line.set(i, clipSeen(client, real, real.add(hand.scale(1 - (double) i / last))).getLocation());
+        }
+        // not at the eyes themselves, where a line cannot be drawn
+        Vec3 first = line.get(0).add(hand);
+        line.set(0, first.lerp(line.get(1), Math.min(0.5, 0.7 / Math.max(0.1, first.distanceTo(line.get(1))))));
+        return line;
+    }
+
+    /** Projectiles sink into the top layer of snow, but what you see is the snow. */
+    private static Vec3 onSurface(Minecraft client, Vec3 end, Vec3 normal) {
+        BlockHitResult seen = clipSeen(client, end.add(normal.scale(0.2)), end);
+        return seen.getType() == HitResult.Type.MISS || seen.isInside() ? end : seen.getLocation();
+    }
+
+    private static BlockHitResult clipSeen(Minecraft client, Vec3 from, Vec3 to) {
+        return client.level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, client.player));
+    }
+
+    /** A ring that lies on the surface, larger when far away, and moved aside where a block would cut it. */
+    private static void drawRing(Minecraft client, Vec3 mark, Vec3 normal, int color) {
+        Vec3 a = Math.abs(normal.y) > 0.9 ? new Vec3(1, 0, 0) : normal.cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 b = normal.cross(a);
+        double radius = Math.clamp(client.player.getEyePosition().distanceTo(mark) * 0.02, 0.4, 0.8);
+        Vec3 center = mark.add(normal.scale(0.03));
+        Vec3 shift = Vec3.ZERO;
+        for (Vec3 side : new Vec3[] {a, a.reverse(), b, b.reverse()}) {
+            BlockHitResult hit = clipSeen(client, center, center.add(side.scale(radius)));
+            if (hit.getType() != HitResult.Type.MISS && !hit.isInside()) {
+                shift = shift.subtract(side.scale(radius - center.distanceTo(hit.getLocation())));
+            }
+        }
+        center = center.add(shift);
+        Vec3 previous = center.add(a.scale(radius));
+        for (int i = 1; i <= RING_PARTS; i++) {
+            double angle = 2 * Math.PI * i / RING_PARTS;
+            Vec3 next = center.add(a.scale(radius * Math.cos(angle))).add(b.scale(radius * Math.sin(angle)));
+            Gizmos.line(previous, next, color, 3);
+            previous = next;
+        }
+    }
+
+    /** The hand whose item a right click would throw or shoot, or null. */
+    private static InteractionHand throwingHand(LocalPlayer self) {
+        if (self.isUsingItem()) return self.getUsedItemHand();
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = self.getItemInHand(hand);
+            if (stack.is(Items.ENDER_PEARL) || loadedWithArrow(stack)) return hand;
+        }
+        return null;
     }
 
     /** Where the projectile in your hand would go now, or null when there is none ready. */
     static Path ownPath(LocalPlayer self, ClientLevel level, float partialTick) {
         Kind kind;
         float speed;
-        ItemStack used = self.isUsingItem() ? self.getUseItem() : ItemStack.EMPTY;
+        InteractionHand hand = throwingHand(self);
+        if (hand == null) return null;
+        ItemStack used = self.getItemInHand(hand);
         if (used.is(Items.BOW)) {
             float power = BowItem.getPowerForTime(self.getTicksUsingItem());
             if (power < 0.1f) return null;
@@ -117,10 +195,10 @@ public final class Trajectory {
             if (self.getTicksUsingItem() < 10 || EnchantmentHelper.getTridentSpinAttackStrength(used, self) > 0) return null;
             kind = Kind.TRIDENT;
             speed = 2.5f;
-        } else if (loadedWithArrow(self.getMainHandItem()) || loadedWithArrow(self.getOffhandItem())) {
+        } else if (loadedWithArrow(used)) {
             kind = Kind.ARROW;
             speed = 3.15f;
-        } else if (self.getMainHandItem().is(Items.ENDER_PEARL) || self.getOffhandItem().is(Items.ENDER_PEARL)) {
+        } else if (used.is(Items.ENDER_PEARL)) {
             kind = Kind.PEARL;
             speed = 1.5f;
         } else {
@@ -147,18 +225,18 @@ public final class Trajectory {
             if (kind == Kind.PEARL) velocity = velocity.add(0, -kind.gravity, 0).scale(drag);
 
             Vec3 next = position.add(velocity);
-            HitResult block = level.clip(new ClipContext(position, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
+            BlockHitResult block = level.clip(new ClipContext(position, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
             Vec3 end = block.getType() == HitResult.Type.MISS ? next : block.getLocation();
             Vec3 body = hitBody(level, shooter, position, end);
             if (body != null || block.getType() != HitResult.Type.MISS) {
                 points.add(body != null ? body : end);
-                return new Path(points, true);
+                return new Path(points, body != null ? velocity.normalize().reverse() : block.getDirection().getUnitVec3());
             }
             points.add(next);
             position = next;
             if (kind != Kind.PEARL) velocity = velocity.scale(drag).add(0, -kind.gravity, 0);
         }
-        return new Path(points, false);
+        return new Path(points, null);
     }
 
     /** The first living thing in the way, except the one who throws. */
