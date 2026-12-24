@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "riskytweaks-bundle",
+  "version": "${version}",
+  "name": "Risky Tweaks (all versions)",
+  "description": "Holds Risky Tweaks for every supported Minecraft version. Fabric loads the one that fits.",
+  "authors": [ "viper-trick" ],
+  "contact": {
+    "sources": "https://github.com/viper-trick/risky-tweaks",
+    "issues": "https://github.com/viper-trick/risky-tweaks/issues"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": ">=1.21.4 <26.5",
+    "riskytweaks": "*"
+  },
+  "custom": {
+    "modmenu": { "badges": [ "library" ] }
+  },
+  "jars": ${jars}
+}

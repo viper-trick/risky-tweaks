@@ -33,6 +33,6 @@ public class ClientPacketListenerMixin {
 
     @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
     private void riskytweaks$entitiesRemoved(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
-        CrystalOptimizer.onServerRemoved(packet.entityIds());
+        CrystalOptimizer.onServerRemoved(((RemoveEntitiesPacketAccessor) (Object) packet).riskytweaks$ids());
     }
 }

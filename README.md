@@ -26,7 +26,9 @@ You can move and resize every HUD.
 
 ## Install
 
-1. Install [PvP Tweaks](https://modrinth.com/mod/pvptweak) 1.9.8 or newer for Minecraft 26.3, and Fabric API.
+Works on Minecraft 1.21.4 to 26.4, with the same file for every version.
+
+1. Install [PvP Tweaks](https://modrinth.com/mod/pvptweak) 1.9.8 or newer for your Minecraft version, and Fabric API.
 2. Put Risky Tweaks in the same `mods` folder.
 3. In the game, open the PvP Tweaks menu, go to **Addons → Risky Tweaks**, turn on **Enable Risky Tweaks**, and then the features you want.
 
@@ -56,13 +58,22 @@ public void onChannel(PlayerRegisterChannelEvent event) {
 
 ## Build
 
-You need JDK 25 and a PvP Tweaks jar for Minecraft 26.3:
+You need JDK 25:
 
 ```sh
-./gradlew build -Ppvptweaks_jar=/path/to/pvp-tweaks-1.9.8-mc26.3.jar
+./gradlew build
 ```
 
-The jar ends up in `build/libs/`.
+The jar for players ends up in `build/libs/`. It holds one jar for each group of Minecraft versions, and Fabric loads the one that fits.
+
+To use your own build of PvP Tweaks instead of the one on Modrinth, add `-Ppvptweaks_jars=/path/to/folder`. The folder needs the jars of all versions, with names like `pvp-tweaks-1.9.9-mc26.3.jar`.
+
+| Folder | What is in it |
+|---|---|
+| `src/main` | Everything that is the same in all versions: the features themselves |
+| `src/1.21.4-10`, `src/26.1`, ... | What changed in Minecraft, for the versions in the name |
+| `versions/` | Minecraft and Fabric API versions, and which `src` folders each one uses |
+| `src/bundle` | The outer jar |
 
 ## License
 

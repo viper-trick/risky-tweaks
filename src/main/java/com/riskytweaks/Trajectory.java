@@ -10,15 +10,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.gizmos.Gizmos;
-import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -69,7 +66,7 @@ public final class Trajectory {
     }
 
     /** Who threw each pearl, or just "Pearl" when you could not see them throw it. */
-    private static final Map<ThrownEnderpearl, String> THROWERS = new WeakHashMap<>();
+    private static final Map<Projectile, String> THROWERS = new WeakHashMap<>();
 
     private Trajectory() {}
 
@@ -88,20 +85,20 @@ public final class Trajectory {
     public static void draw(float partialTick) {
         if (own == null) return;
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.level == null || client.gui.hud.isHidden()) return;
+        if (client.player == null || client.level == null || Compat.isHudHidden(client)) return;
         if (own.get() && RiskyTweaks.canUse(Feature.TRAJECTORY)) {
             Path path = ownPath(client.player, client.level, partialTick);
             if (path != null) draw(client, fromHand(client, path, partialTick), path, ownColor.get());
         }
         if (pearls.get() && RiskyTweaks.canUse(Feature.PEARL_TRACKER)) {
             for (Entity entity : client.level.entitiesForRendering()) {
-                if (!(entity instanceof ThrownEnderpearl pearl) || pearl.getOwner() == client.player) continue;
+                if (!Compat.isPearl(entity) || !(entity instanceof Projectile pearl) || pearl.getOwner() == client.player) continue;
                 Path path = simulate(client.level, pearl, pearl.position(), pearl.getDeltaMovement(), Kind.PEARL);
                 String who = THROWERS.computeIfAbsent(pearl, Trajectory::thrower);
                 draw(client, path.points, path, pearlColor.get());
                 if (path.landed()) {
                     String text = String.format(java.util.Locale.ROOT, "%s %.1fs", who, (path.points.size() - 1) / 20f);
-                    Gizmos.billboardText(text, path.end().add(0, 0.8, 0), TextGizmo.Style.whiteAndCentered().withScale(0.8f));
+                    WorldLines.text(text, path.end().add(0, 0.8, 0));
                 }
             }
         }
@@ -112,7 +109,7 @@ public final class Trajectory {
         THROWERS.clear();
     }
 
-    private static String thrower(ThrownEnderpearl pearl) {
+    private static String thrower(Projectile pearl) {
         Entity owner = pearl.getOwner();
         return owner != null && Sight.sees(owner) ? owner.getScoreboardName() : "Pearl";
     }
@@ -120,7 +117,7 @@ public final class Trajectory {
     private static void draw(Minecraft client, List<Vec3> line, Path path, int color) {
         Vec3 mark = path.landed() ? onSurface(client, path.end(), path.normal) : path.end();
         for (int i = 1; i < line.size(); i++) {
-            Gizmos.line(line.get(i - 1), i == line.size() - 1 ? mark : line.get(i), color, 3);
+            WorldLines.line(line.get(i - 1), i == line.size() - 1 ? mark : line.get(i), color, 3);
         }
         if (path.landed()) drawRing(client, mark, path.normal, color);
     }
@@ -178,7 +175,7 @@ public final class Trajectory {
         for (int i = 1; i <= RING_PARTS; i++) {
             double angle = 2 * Math.PI * i / RING_PARTS;
             Vec3 next = center.add(a.scale(radius * Math.cos(angle))).add(b.scale(radius * Math.sin(angle)));
-            Gizmos.line(previous, next, color, 3);
+            WorldLines.line(previous, next, color, 3);
             previous = next;
         }
     }
@@ -227,8 +224,11 @@ public final class Trajectory {
 
     private static boolean loadedWithArrow(ItemStack stack) {
         if (!stack.is(Items.CROSSBOW) || !CrossbowItem.isCharged(stack)) return false;
-        ChargedProjectiles loaded = stack.get(DataComponents.CHARGED_PROJECTILES);
-        return loaded != null && !loaded.contains(Items.FIREWORK_ROCKET);
+        // stack.get() is a different method in 1.21.4 and 1.21.5, which share a jar
+        for (var component : stack.getComponents()) {
+            if (component.value() instanceof ChargedProjectiles loaded) return !loaded.contains(Items.FIREWORK_ROCKET);
+        }
+        return false;
     }
 
     static Path simulate(ClientLevel level, Entity shooter, Vec3 position, Vec3 velocity, Kind kind) {
@@ -259,7 +259,7 @@ public final class Trajectory {
         Vec3 nearest = null;
         for (Entity entity : level.entitiesForRendering()) {
             if (entity == shooter || !(entity instanceof LivingEntity) || !entity.isPickable() || entity.isInvisible()) continue;
-            if (shooter instanceof ThrownEnderpearl pearl && entity == pearl.getOwner()) continue;
+            if (shooter instanceof Projectile pearl && entity == pearl.getOwner()) continue;
             Vec3 hit = entity.getBoundingBox().inflate(0.3).clip(from, to).orElse(null);
             if (hit != null && (nearest == null || from.distanceToSqr(hit) < from.distanceToSqr(nearest))) nearest = hit;
         }

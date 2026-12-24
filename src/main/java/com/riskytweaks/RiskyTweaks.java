@@ -5,6 +5,7 @@ import com.pvptweaks.api.PvpTweaksAddon;
 import com.pvptweaks.api.PvpTweaksApi;
 import com.pvptweaks.api.Setting;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 /** Features that some servers may not allow, kept out of PvP Tweaks itself. */
 public class RiskyTweaks implements PvpTweaksAddon {
@@ -57,6 +58,7 @@ public class RiskyTweaks implements PvpTweaksAddon {
     public static void onEntityEvent(Entity entity, byte event) {
         TotemCounter.onEntityEvent(entity, event);
         ArmorAlert.onEntityEvent(entity, event);
+        if (event == Compat.SHIELD_DISABLED_EVENT && entity instanceof Player player) ShieldTimer.onDisabled(player);
         if (event == TotemCounter.DEATH) ShieldTimer.onDeath(entity.getUUID());
     }
 

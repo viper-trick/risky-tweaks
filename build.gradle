@@ -9,40 +9,72 @@ buildscript {
     }
 }
 
-// 26.x is not obfuscated, so this is the Loom plugin without remapping.
-apply plugin: 'net.fabricmc.fabric-loom'
+subprojects {
+    def label = projectDir.name
+    // 26.x is not obfuscated, so it uses the Loom plugin without remapping.
+    def obfuscated = label.startsWith('1.21')
+    apply plugin: obfuscated ? 'fabric-loom' : 'net.fabricmc.fabric-loom'
 
-base { archivesName = 'risky-tweaks' }
+    version = rootProject.version
+    base { archivesName = "risky-tweaks-mc$label" }
 
-repositories {
-    // Every mod published on Modrinth can be used as a Maven dependency from here.
-    exclusiveContent {
-        forRepository { maven { url = "https://api.modrinth.com/maven" } }
-        filter { includeGroup "maven.modrinth" }
+    // src/main is shared by every version. What differs is in the other folders of src, named after
+    // the versions they are for; "sources" in the version's gradle.properties lists the ones it uses.
+    def folders = ['main'] + (project.sources.split(',') as List)
+    sourceSets.main.java.srcDirs = folders.collect { rootProject.file("src/$it/java") }
+    sourceSets.main.resources.srcDirs = folders.collect { rootProject.file("src/$it/resources") }
+
+    repositories {
+        // Every mod published on Modrinth can be used as a Maven dependency from here.
+        exclusiveContent {
+            forRepository { maven { url = "https://api.modrinth.com/maven" } }
+            filter { includeGroup "maven.modrinth" }
+        }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${project.minecraft_version}"
+        if (obfuscated) mappings loom.officialMojangMappings()
+        add(obfuscated ? 'modImplementation' : 'implementation', "net.fabricmc:fabric-loader:${project.loader_version}")
+        add(obfuscated ? 'modImplementation' : 'implementation', "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}")
+
+        // PvP Tweaks is installed by the player, so the addon only compiles against it.
+        // -Ppvptweaks_jars=/path/to/folder uses local builds instead of Modrinth.
+        def mod = "${project.pvptweaks_version}-mc$label"
+        add(obfuscated ? 'modCompileOnly' : 'compileOnly', project.hasProperty('pvptweaks_jars')
+            ? files("${project.pvptweaks_jars}/pvp-tweaks-${mod}.jar") : "maven.modrinth:pvptweak:$mod")
+    }
+
+    processResources {
+        def values = [version: project.version, label: label, minecraft: project.minecraft_range, java: project.java_version]
+        inputs.properties values
+        filesMatching(["fabric.mod.json", "riskytweaks.mixins.json"]) { expand values }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = project.java_version as int
     }
 }
 
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+// The jar for players: it holds the jar of every version, and Fabric Loader loads the one that fits.
+apply plugin: 'base'
 
-    // PvP Tweaks is installed by the player, so the addon only compiles against it.
-    // -Ppvptweaks_jar=/path/to/pvp-tweaks.jar uses a local build instead of Modrinth.
-    if (project.hasProperty('pvptweaks_jar')) {
-        compileOnly files(project.pvptweaks_jar)
-    } else {
-        compileOnly "maven.modrinth:pvptweak:${project.pvptweaks_version}"
+def bundle = tasks.register('bundle', Jar) {
+    archiveBaseName = 'risky-tweaks'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+
+    def nested = subprojects.collect { "META-INF/jars/risky-tweaks-mc${it.projectDir.name}-${version}.jar" }
+    def values = [version: version, jars: groovy.json.JsonOutput.toJson(nested.collect { [file: it] })]
+    inputs.properties values
+    from('src/bundle') {
+        filesMatching('fabric.mod.json') { expand values }
+    }
+    from('LICENSE.md')
+}
+subprojects { sub ->
+    bundle.configure {
+        // remapJar on 1.21.x, jar on 26.x
+        into('META-INF/jars') { from(sub.tasks.named(sub.projectDir.name.startsWith('1.21') ? 'remapJar' : 'jar')) }
     }
 }
-
-processResources {
-    inputs.property "version", project.version
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version
-    }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    it.options.release = 25
-}
+tasks.named('assemble') { dependsOn bundle }

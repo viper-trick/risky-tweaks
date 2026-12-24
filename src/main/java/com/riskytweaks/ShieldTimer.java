@@ -9,9 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -49,7 +47,7 @@ public final class ShieldTimer {
 
     /** The disabled shield makes this sound where its owner stands. */
     public static void onSound(ClientboundSoundPacket packet) {
-        if (!packet.getSound().value().location().equals(SoundEvents.SHIELD_BREAK.value().location())) return;
+        if (!packet.getSound().value().location().getPath().equals("item.shield.break")) return;
         Minecraft client = Minecraft.getInstance();
         if (client.level == null) return;
         Vec3 at = new Vec3(packet.getX(), packet.getY(), packet.getZ());
@@ -62,13 +60,17 @@ public final class ShieldTimer {
                 owner = player;
             }
         }
-        if (owner == null || owner == client.player || !Sight.sees(owner)) return; // your own cooldown is on the hotbar
+        if (owner != null) onDisabled(owner);
+    }
+
+    static void onDisabled(Player owner) {
+        if (owner == Minecraft.getInstance().player || !Sight.sees(owner)) return; // your own cooldown is on the hotbar
         DISABLED.remove(owner.getUUID());
         DISABLED.put(owner.getUUID(), new Entry(owner.getScoreboardName()));
     }
 
     private static boolean holdsShield(Player player) {
-        return player.getMainHandItem().has(DataComponents.BLOCKS_ATTACKS) || player.getOffhandItem().has(DataComponents.BLOCKS_ATTACKS);
+        return Compat.isShield(player.getMainHandItem()) || Compat.isShield(player.getOffhandItem());
     }
 
     static void onDeath(UUID player) {

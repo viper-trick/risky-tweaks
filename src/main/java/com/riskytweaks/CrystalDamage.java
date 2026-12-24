@@ -9,7 +9,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -94,7 +93,7 @@ public final class CrystalDamage {
         float toughness = (float) self.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
         amount *= 1 - Math.clamp(armor - amount / (2 + toughness / 4), armor * 0.2f, 20f) / 25;
 
-        MobEffectInstance resistance = self.getEffect(MobEffects.RESISTANCE);
+        MobEffectInstance resistance = self.getEffect(Compat.RESISTANCE);
         if (resistance != null) amount *= Math.max(0, 25 - (resistance.getAmplifier() + 1) * 5) / 25f;
         return amount * (1 - Math.min(20, protection(self)) / 25f);
     }

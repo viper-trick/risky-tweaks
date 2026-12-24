@@ -1,1 +1,8 @@
 rootProject.name = "risky-tweaks"
+
+// One project per PvP Tweaks jar. Each folder in versions/ only holds a gradle.properties.
+file("versions").eachDir { dir ->
+    def name = dir.name.replace('.', '_')
+    include name
+    project(":$name").projectDir = dir
+}

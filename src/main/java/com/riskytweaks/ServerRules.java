@@ -8,12 +8,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 
 /**
  * Lets a server turn features off. The server sends a plugin message on {@code riskytweaks:rules}
@@ -27,14 +25,14 @@ public final class ServerRules {
     private ServerRules() {}
 
     static void register() {
-        PayloadTypeRegistry.clientboundPlay().register(Payload.TYPE, Payload.CODEC);
+        Compat.registerFromServer(Payload.TYPE, Payload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(Payload.TYPE, (payload, context) -> {
             Set<Feature> rules = parse(payload.rules());
             boolean news = !rules.isEmpty() && !rules.equals(blocked);
             blocked = rules;
             if (news && RiskyTweaks.isEnabled()) {
                 String names = rules.stream().map(f -> f.label).collect(Collectors.joining(", "));
-                context.player().sendSystemMessage(Component.literal("[Risky Tweaks] Turned off by this server: " + names));
+                Compat.chat(context.player(), Component.literal("[Risky Tweaks] Turned off by this server: " + names));
             }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(() -> {
@@ -60,7 +58,7 @@ public final class ServerRules {
     }
 
     public record Payload(String rules) implements CustomPacketPayload {
-        static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("riskytweaks", "rules"));
+        static final Type<Payload> TYPE = Compat.payloadType("rules");
         static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = StreamCodec.of(
             (buf, payload) -> buf.writeBytes(payload.rules.getBytes(StandardCharsets.UTF_8)),
             buf -> {

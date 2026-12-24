@@ -1,11 +1,12 @@
 {
   "required": true,
   "package": "com.riskytweaks.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_${java}",
   "client": [
     "ClientPacketListenerMixin",
     "DebugRendererMixin",
-    "MultiPlayerGameModeMixin"
+    "MultiPlayerGameModeMixin",
+    "RemoveEntitiesPacketAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

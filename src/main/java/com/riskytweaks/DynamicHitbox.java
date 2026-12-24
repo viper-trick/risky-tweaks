@@ -6,8 +6,6 @@ import com.pvptweaks.api.Setting;
 import com.pvptweaks.api.SliderSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -48,7 +46,7 @@ public final class DynamicHitbox {
         if (setting == null || !setting.get() || !RiskyTweaks.canUse(Feature.DYNAMIC_HITBOX)) return;
         Minecraft client = Minecraft.getInstance();
         LocalPlayer self = client.player;
-        if (self == null || client.level == null || client.gui.hud.isHidden()) return;
+        if (self == null || client.level == null || Compat.isHudHidden(client)) return;
         double max = distance.getInt() * (double) distance.getInt();
         boolean all = targets.is(ALL);
         for (Entity entity : client.level.entitiesForRendering()) {
@@ -56,9 +54,9 @@ public final class DynamicHitbox {
             if (entity == self || entity == client.getCameraEntity() || living.isDeadOrDying()) continue;
             if (entity.isInvisibleTo(self) || entity.isSpectator() || entity.distanceToSqr(self) > max) continue;
             AABB box = entity.getBoundingBox();
-            boolean reach = self.isWithinAttackRange(self.getMainHandItem(), box, 0);
-            Gizmos.cuboid(box.move(entity.getPosition(partialTick).subtract(entity.position())),
-                GizmoStyle.stroke(reach ? inReach.get() : outOfReach.get(), width.getInt()));
+            boolean reach = Compat.reaches(self, box);
+            WorldLines.box(box.move(entity.getPosition(partialTick).subtract(entity.position())),
+                reach ? inReach.get() : outOfReach.get(), width.getInt());
         }
     }
 }

@@ -6,7 +6,6 @@ import com.pvptweaks.api.HudCanvas;
 import com.pvptweaks.api.SliderSetting;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -105,15 +104,11 @@ public final class TargetHud {
         canvas.fill(5, 18, 5 + Math.round((barEnd - 5) * part), 23, color);
         canvas.text(text, barEnd + 4, 17, color);
 
-        GuiGraphicsExtractor graphics = (GuiGraphicsExtractor) canvas.graphics();
         int x = 5;
         for (EquipmentSlot slot : SLOTS) {
             if (player == null) canvas.item(sample(slot), x, 28); // there may be no world, so no real items
             ItemStack stack = player == null ? ItemStack.EMPTY : player.getItemBySlot(slot);
-            if (!stack.isEmpty()) {
-                graphics.item(stack, x, 28);
-                graphics.itemDecorations(Minecraft.getInstance().font, stack, x, 28);
-            }
+            if (!stack.isEmpty()) Compat.drawItem(canvas.graphics(), stack, x, 28);
             x += slot == EquipmentSlot.FEET ? 24 : 18;
         }
     }

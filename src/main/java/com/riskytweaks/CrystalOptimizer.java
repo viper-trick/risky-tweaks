@@ -103,7 +103,7 @@ public final class CrystalOptimizer {
             if (attribute.is(Attributes.ATTACK_DAMAGE.unwrapKey().orElseThrow())
                 && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) damage[0] += modifier.amount();
         });
-        MobEffectInstance strength = player.getEffect(MobEffects.STRENGTH);
+        MobEffectInstance strength = player.getEffect(Compat.STRENGTH);
         MobEffectInstance weakness = player.getEffect(MobEffects.WEAKNESS);
         if (strength != null) damage[0] += 3.0 * (strength.getAmplifier() + 1);
         if (weakness != null) damage[0] -= 4.0 * (weakness.getAmplifier() + 1);
