@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 
 /** Counts the totems each opponent used since they last died. */
 public final class TotemCounter {
-    private static final byte DEATH = 3;
+    static final byte DEATH = 3;
     private static final byte TOTEM = 35;
     private static final int LINE = 10;
     private static final int WIDTH = 110;
@@ -40,7 +40,7 @@ public final class TotemCounter {
         addon.button("Clear Totem Counts", "Start every count over.", COUNTS::clear);
     }
 
-    public static void onEntityEvent(Entity entity, byte event) {
+    static void onEntityEvent(Entity entity, byte event) {
         if (!(entity instanceof Player player) || player == Minecraft.getInstance().player) return;
         if (event == DEATH) {
             COUNTS.remove(player.getUUID());

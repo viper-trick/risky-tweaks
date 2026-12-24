@@ -11,7 +11,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Shows the player you hit last. Everything here is what the server already sends about them. */
 public final class TargetHud {
@@ -52,12 +51,17 @@ public final class TargetHud {
         if (--ticksLeft <= 0 || target.isRemoved() || target.level() != Minecraft.getInstance().level) target = null;
     }
 
+    /** The player you hit last, or null when that was too long ago. */
+    static Player target() {
+        return target;
+    }
+
     static void clear() {
         target = null;
     }
 
     /** An invisible opponent stays hidden here too. */
-    private static boolean hiddenFromUs(Player player) {
+    static boolean hiddenFromUs(Player player) {
         Player self = Minecraft.getInstance().player;
         return self == null || player.isInvisibleTo(self);
     }
@@ -95,7 +99,8 @@ public final class TargetHud {
         GuiGraphicsExtractor graphics = (GuiGraphicsExtractor) canvas.graphics();
         int x = 5;
         for (EquipmentSlot slot : SLOTS) {
-            ItemStack stack = player == null ? sample(slot) : player.getItemBySlot(slot);
+            if (player == null) canvas.item(sample(slot), x, 28); // there may be no world, so no real items
+            ItemStack stack = player == null ? ItemStack.EMPTY : player.getItemBySlot(slot);
             if (!stack.isEmpty()) {
                 graphics.item(stack, x, 28);
                 graphics.itemDecorations(Minecraft.getInstance().font, stack, x, 28);
@@ -104,15 +109,15 @@ public final class TargetHud {
         }
     }
 
-    private static ItemStack sample(EquipmentSlot slot) {
-        return new ItemStack(switch (slot) {
-            case HEAD -> Items.NETHERITE_HELMET;
-            case CHEST -> Items.NETHERITE_CHESTPLATE;
-            case LEGS -> Items.NETHERITE_LEGGINGS;
-            case FEET -> Items.NETHERITE_BOOTS;
-            case MAINHAND -> Items.NETHERITE_SWORD;
-            default -> Items.TOTEM_OF_UNDYING;
-        });
+    private static String sample(EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> "minecraft:netherite_helmet";
+            case CHEST -> "minecraft:netherite_chestplate";
+            case LEGS -> "minecraft:netherite_leggings";
+            case FEET -> "minecraft:netherite_boots";
+            case MAINHAND -> "minecraft:netherite_sword";
+            default -> "minecraft:totem_of_undying";
+        };
     }
 
     /** Shortens a name that is wider than {@code width}. */

@@ -6,7 +6,13 @@ public enum Feature {
     ANCHOR_OPTIMIZER("anchor_optimizer", "Anchor Optimizer"),
     TOTEM_COUNTER("totem_counter", "Totem Counter"),
     TARGET_HUD("target_hud", "Target HUD"),
-    DYNAMIC_HITBOX("dynamic_hitbox", "Dynamic Hitbox");
+    DYNAMIC_HITBOX("dynamic_hitbox", "Dynamic Hitbox"),
+    CRYSTAL_DAMAGE("crystal_damage", "Explosion Damage"),
+    SHIELD_TIMER("shield_timer", "Shield Timer"),
+    ARMOR_ALERT("armor_alert", "Armor Alert"),
+    GAPPLE_ALERT("gapple_alert", "Gapple Alert"),
+    TRAJECTORY("trajectory", "Trajectory"),
+    PEARL_TRACKER("pearl_tracker", "Pearl Tracker");
 
     public final String id;
     public final String label;

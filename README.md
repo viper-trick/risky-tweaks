@@ -12,11 +12,17 @@ Everything is off until you turn it on.
 |---|---|
 | **Crystal Optimizer** | An End Crystal disappears the moment you hit it, without waiting for the server. It comes back if the server did not accept the hit. |
 | **Anchor Optimizer** | The same for a charged Respawn Anchor. Does nothing in the Nether, where anchors do not explode. |
+| **Explosion Damage** | How much the crystal or charged anchor you look at would hurt you, and whether it would kill you. Counts your armor, enchantments and cover, but not a raised shield. |
 | **Totem Counter** | How many totems each opponent used since they last died. |
 | **Target HUD** | Health, armor, held items and used totems of the player you hit last. |
+| **Shield Timer** | After an axe disables an opponent's shield: how long until they can block again. An estimate, based on the sound and Minecraft's five seconds. |
+| **Armor Alert** | When armor of the player you hit last is about to break, or just broke. |
+| **Gapple Alert** | When an opponent near you eats a golden apple, and how soon they finish. |
 | **Dynamic Hitbox** | Shows the hitbox of opponents, in another color when they are close enough to hit. Hitboxes do not get bigger, and you cannot see them through walls. |
+| **Trajectory** | A line to where your pearl, arrow or trident will land. Not exact, because the game adds a small random spread. |
+| **Pearl Tracker** | Where pearls thrown by other players will land, and in how many seconds. |
 
-You can move and resize both HUDs.
+You can move and resize every HUD.
 
 ## Install
 
@@ -32,7 +38,7 @@ A server can turn features off. Send the player a plugin message on the channel 
 crystal_optimizer,target_hud
 ```
 
-- The names are `crystal_optimizer`, `anchor_optimizer`, `totem_counter`, `target_hud` and `dynamic_hitbox`.
+- The names are `crystal_optimizer`, `anchor_optimizer`, `crystal_damage` (Explosion Damage), `totem_counter`, `target_hud`, `shield_timer`, `armor_alert`, `gapple_alert`, `dynamic_hitbox`, `trajectory` and `pearl_tracker`.
 - `*` blocks everything, including features added later. An empty message allows everything again.
 - The last message counts, until the player leaves the server.
 
