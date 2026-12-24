@@ -25,6 +25,7 @@ repositories {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // PvP Tweaks is installed by the player, so the addon only compiles against it.
     // -Ppvptweaks_jar=/path/to/pvp-tweaks.jar uses a local build instead of Modrinth.
@@ -43,6 +44,5 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    // Java 21 bytecode loads on every Minecraft version from 1.21.4 on.
-    it.options.release = 21
+    it.options.release = 25
 }

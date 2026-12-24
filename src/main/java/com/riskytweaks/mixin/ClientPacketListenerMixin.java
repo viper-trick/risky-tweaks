@@ -1,0 +1,31 @@
+package com.riskytweaks.mixin;
+
+import com.riskytweaks.CrystalOptimizer;
+import com.riskytweaks.TotemCounter;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.world.entity.Entity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Both hooks are at the end, which is only reached on the client thread. */
+@Mixin(ClientPacketListener.class)
+public class ClientPacketListenerMixin {
+    @Shadow private ClientLevel level;
+
+    @Inject(method = "handleEntityEvent", at = @At("TAIL"))
+    private void riskytweaks$entityEvent(ClientboundEntityEventPacket packet, CallbackInfo ci) {
+        Entity entity = packet.getEntity(level);
+        if (entity != null) TotemCounter.onEntityEvent(entity, packet.getEventId());
+    }
+
+    @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
+    private void riskytweaks$entitiesRemoved(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
+        CrystalOptimizer.onServerRemoved(packet.entityIds());
+    }
+}
